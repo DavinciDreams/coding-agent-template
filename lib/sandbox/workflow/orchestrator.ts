@@ -108,9 +108,9 @@ export async function executeWorkflow(
   const startTime = Date.now()
 
   // Fetch workflow and steps
-  const workflow = await db.query.workflows.findFirst({
+  const workflow = (await db.query.workflows.findFirst({
     where: eq(workflows.id, workflowId),
-  }) as WorkflowSchema | null
+  })) as WorkflowSchema | null
 
   if (!workflow) {
     return {
@@ -120,10 +120,10 @@ export async function executeWorkflow(
     }
   }
 
-  const steps = await db.query.workflowSteps.findMany({
+  const steps = (await db.query.workflowSteps.findMany({
     where: eq(workflowSteps.workflowId, workflowId),
     orderBy: [workflowSteps.executionOrder],
-  }) as WorkflowStepSchema[]
+  })) as WorkflowStepSchema[]
 
   await logger.info(`Starting workflow execution: ${workflow.type}`)
 
@@ -773,9 +773,9 @@ export async function getWorkflowProgress(workflowId: string): Promise<WorkflowP
     return null
   }
 
-  const steps = await db.query.workflowSteps.findMany({
+  const steps = (await db.query.workflowSteps.findMany({
     where: eq(workflowSteps.workflowId, workflowId),
-  }) as WorkflowStepSchema[]
+  })) as WorkflowStepSchema[]
 
   const completedSteps = steps.filter((s) => s.status === 'completed').length
   const totalSteps = steps.length

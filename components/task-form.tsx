@@ -103,6 +103,11 @@ const AGENT_MODELS = {
     { value: 'opus-4.5', label: 'Opus 4.5' },
     { value: 'opus-4.1', label: 'Opus 4.1' },
     { value: 'grok', label: 'Grok' },
+    { value: 'divider', label: '', isDivider: true },
+    { value: 'GLM-4.7', label: 'GLM-4.7 (Z AI)' },
+    { value: 'GLM-4.5-air', label: 'GLM-4.5-air (Z AI)' },
+    { value: 'GLM-4.6', label: 'GLM-4.6 (Z AI)' },
+    { value: 'GLM-4.5', label: 'GLM-4.5 (Z AI)' },
   ],
   gemini: [
     { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro Preview' },
@@ -135,12 +140,26 @@ const AGENT_API_KEY_REQUIREMENTS: Record<string, Provider[]> = {
   claude: ['anthropic'],
   codex: ['aigateway'], // Uses AI Gateway for OpenAI proxy
   copilot: [], // Uses user's GitHub account token automatically
-  cursor: ['cursor'],
+  cursor: ['cursor'], // Default to cursor, but Z AI models need 'zai'
   gemini: ['gemini'],
   opencode: [], // Will be determined dynamically based on selected model
 }
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway'
+// Check if a model is a Z AI model
+function isZAIModel(model: string): boolean {
+  const upperModel = model.toUpperCase()
+  return ['GLM-4.7', 'GLM-4.5-AIR', 'GLM-4.6', 'GLM-4.5'].includes(upperModel)
+}
+
+// Get required API keys for cursor based on model
+function getCursorRequiredKeys(model: string): Provider[] {
+  if (isZAIModel(model)) {
+    return ['zai']
+  }
+  return ['cursor']
+}
+
+type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
 
 // Helper to determine which API key is needed for opencode based on model
 const getOpenCodeRequiredKeys = (model: string): Provider[] => {
@@ -357,6 +376,13 @@ export function TaskForm({
 
     if (selectedRepoData && selectedAgent !== 'multi-agent') {
       try {
+        // For cursor agent, determine provider based on model
+        let provider = AGENT_API_KEY_REQUIREMENTS[selectedAgent]?.[0]
+        if (selectedAgent === 'cursor') {
+          const requiredKeys = getCursorRequiredKeys(selectedModel)
+          provider = requiredKeys[0]
+        }
+
         const response = await fetch(`/api/api-keys/check?agent=${selectedAgent}&model=${selectedModel}`)
         const data = await response.json()
 
@@ -368,6 +394,7 @@ export function TaskForm({
             cursor: 'Cursor',
             gemini: 'Gemini',
             aigateway: 'AI Gateway',
+            zai: 'Z AI',
           }
           const providerName = providerNames[data.provider] || data.provider
 
@@ -545,11 +572,16 @@ export function TaskForm({
                       <SelectValue placeholder="Model" className="truncate" />
                     </SelectTrigger>
                     <SelectContent>
-                      {AGENT_MODELS[selectedAgent as keyof typeof AGENT_MODELS]?.map((model) => (
-                        <SelectItem key={model.value} value={model.value}>
-                          {model.label}
-                        </SelectItem>
-                      )) || []}
+                      {AGENT_MODELS[selectedAgent as keyof typeof AGENT_MODELS]?.map((model) => {
+                        if ('isDivider' in model && model.isDivider) {
+                          return <div key={model.value} className="h-px bg-border my-1" />
+                        }
+                        return (
+                          <SelectItem key={model.value} value={model.value}>
+                            {model.label}
+                          </SelectItem>
+                        )
+                      }) || []}
                     </SelectContent>
                   </Select>
                 )}

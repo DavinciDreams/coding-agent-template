@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserApiKey } from '@/lib/api-keys/user-keys'
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway'
+type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
 
 // Map agents to their required providers
 const AGENT_PROVIDER_MAP: Record<string, Provider | null> = {
@@ -32,6 +32,13 @@ function isGeminiModel(model: string): boolean {
   const geminiPatterns = ['gemini']
   const lowerModel = model.toLowerCase()
   return geminiPatterns.some((pattern) => lowerModel.includes(pattern))
+}
+
+// Check if a model is a Z AI model
+function isZAIModel(model: string): boolean {
+  const zaiPatterns = ['glm']
+  const lowerModel = model.toLowerCase()
+  return zaiPatterns.some((pattern) => lowerModel.includes(pattern))
 }
 
 export async function GET(req: NextRequest) {
@@ -65,7 +72,9 @@ export async function GET(req: NextRequest) {
 
     // Override provider based on model for multi-provider agents
     if (model && (agent === 'cursor' || agent === 'opencode')) {
-      if (isAnthropicModel(model)) {
+      if (isZAIModel(model)) {
+        provider = 'zai'
+      } else if (isAnthropicModel(model)) {
         provider = 'anthropic'
       } else if (isGeminiModel(model)) {
         provider = 'gemini'

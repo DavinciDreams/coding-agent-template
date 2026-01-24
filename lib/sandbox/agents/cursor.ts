@@ -10,6 +10,79 @@ import { generateId } from '@/lib/utils/id'
 
 type Connector = typeof connectors.$inferSelect
 
+// Z AI models that can be used with Cursor
+const ZAI_MODELS = ['GLM-4.7', 'GLM-4.5-air', 'GLM-4.6', 'GLM-4.5'] as const
+
+/**
+ * Check if a model is a Z AI model
+ */
+function isZAIModel(model?: string): boolean {
+  if (!model) return false
+  const upperModel = model.toUpperCase()
+  return ZAI_MODELS.some((zaiModel) => upperModel === zaiModel)
+}
+
+/**
+ * Convert model name to uppercase for Z AI models
+ */
+function normalizeModelName(model: string): string {
+  if (isZAIModel(model)) {
+    return model.toUpperCase()
+  }
+  return model
+}
+
+/**
+ * Configure Z AI as a custom model provider in Cursor
+ * This creates the ~/.cursor/custom_models.json file with Z AI configuration
+ */
+async function configureZAIProvider(
+  sandbox: Sandbox,
+  logger: TaskLogger,
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await logger.info('Configuring Z AI as custom model provider')
+
+    // Create the custom models configuration for Z AI
+    const customModelsConfig = {
+      models: ZAI_MODELS.map((model) => ({
+        name: model,
+        provider: 'openai',
+        baseURL: 'https://api.z.ai/api/coding/paas/v4',
+        apiKey: '${ZAI_API_KEY}',
+      })),
+    }
+
+    const customModelsJson = JSON.stringify(customModelsConfig, null, 2)
+    const createCustomModelsCmd = `mkdir -p ~/.cursor && cat > ~/.cursor/custom_models.json << 'EOF'
+${customModelsJson}
+EOF`
+
+    const result = await runCommandInSandbox(sandbox, 'sh', ['-c', createCustomModelsCmd])
+
+    if (result.success) {
+      await logger.info('Z AI custom models configuration created successfully')
+
+      // Verify the file was created (without logging sensitive contents)
+      const verifyConfig = await runCommandInSandbox(sandbox, 'test', ['-f', '~/.cursor/custom_models.json'])
+      if (verifyConfig.success) {
+        await logger.info('Z AI configuration verified')
+        return { success: true }
+      } else {
+        await logger.info('Warning: Z AI configuration file not found')
+        return { success: false, error: 'Configuration file not found after creation' }
+      }
+    } else {
+      await logger.info('Warning: Failed to create Z AI configuration')
+      return { success: false, error: result.error || 'Failed to create configuration' }
+    }
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    await logger.info(`Warning: Z AI configuration failed: ${errorMessage}`)
+    return { success: false, error: errorMessage }
+  }
+}
+
 // Helper function to run command in sandbox root (for installation checks)
 async function runAndLogCommandRoot(sandbox: Sandbox, command: string, args: string[], logger: TaskLogger) {
   const fullCommand = args.length > 0 ? `${command} ${args.join(' ')}` : command
@@ -166,8 +239,18 @@ export async function executeCursorInSandbox(
       }
     }
 
-    // Check if CURSOR_API_KEY is available
-    if (!process.env.CURSOR_API_KEY) {
+    // Check if required API keys are available
+    const useZAI = isZAIModel(selectedModel)
+    if (useZAI && !process.env.ZAI_API_KEY) {
+      return {
+        success: false,
+        error: 'ZAI_API_KEY not found. Please set the API key to use Z AI models with Cursor agent.',
+        cliName: 'cursor',
+        changesDetected: false,
+      }
+    }
+
+    if (!useZAI && !process.env.CURSOR_API_KEY) {
       return {
         success: false,
         error: 'CURSOR_API_KEY not found. Please set the API key to use Cursor agent.',
@@ -175,6 +258,18 @@ export async function executeCursorInSandbox(
         changesDetected: false,
       }
     }
+
+    // Configure Z AI provider if a Z AI model is selected
+    if (useZAI) {
+      const zaiConfig = await configureZAIProvider(sandbox, logger)
+      if (!zaiConfig.success) {
+        // Log warning but don't fail - Cursor might still work if config already exists
+        await logger.info('Warning: Z AI provider configuration had issues, continuing...')
+      }
+    }
+
+    // Normalize model name (convert Z AI models to uppercase)
+    const normalizedModel = selectedModel ? normalizeModelName(selectedModel) : undefined
 
     // Configure MCP servers if provided
     if (mcpServers && mcpServers.length > 0) {
@@ -283,12 +378,12 @@ EOF`
     // Try multiple approaches to find and execute cursor-agent
 
     // Log what we're about to execute
-    const modelFlag = selectedModel ? ` --model ${selectedModel}` : ''
+    const modelFlag = normalizedModel ? ` --model ${normalizedModel}` : ''
     const resumeFlag = isResumed && sessionId ? ` --resume ${sessionId}` : ''
     const logCommand = `cursor-agent -p --force --output-format stream-json${modelFlag}${resumeFlag} "${instruction}"`
     if (logger) {
       await logger.command(logCommand)
-      if (selectedModel) {
+      if (normalizedModel) {
         await logger.info('Executing cursor-agent with model')
       }
       if (isResumed) {
@@ -449,8 +544,8 @@ EOF`
     // Start the command with output capture
     // Add model parameter if provided
     const args = ['-p', '--force', '--output-format', 'stream-json']
-    if (selectedModel) {
-      args.push('--model', selectedModel)
+    if (normalizedModel) {
+      args.push('--model', normalizedModel)
     }
     // Add --resume flag only if we have a sessionId to resume
     if (isResumed && sessionId) {
@@ -458,12 +553,21 @@ EOF`
     }
     args.push(instruction)
 
+    // Build environment variables for cursor-agent
+    const envVars: Record<string, string> = {}
+
+    if (useZAI) {
+      // Use ZAI_API_KEY for Z AI models
+      envVars.ZAI_API_KEY = process.env.ZAI_API_KEY!
+    } else {
+      // Use CURSOR_API_KEY for standard Cursor models
+      envVars.CURSOR_API_KEY = process.env.CURSOR_API_KEY!
+    }
+
     await sandbox.runCommand({
       cmd: '/home/vercel-sandbox/.local/bin/cursor-agent',
       args: args,
-      env: {
-        CURSOR_API_KEY: process.env.CURSOR_API_KEY!,
-      },
+      env: envVars,
       sudo: false,
       detached: true,
       cwd: PROJECT_DIR,

@@ -4,7 +4,10 @@ import * as schema from './schema'
 
 let _db: ReturnType<typeof drizzle> | null = null
 
-export const db = new Proxy({} as ReturnType<typeof drizzle>, {
+export const db = new Proxy({} as ReturnType<typeof drizzle> & {
+  workflows: typeof schema.workflows
+  workflowSteps: typeof schema.workflowSteps
+}, {
   get(target, prop) {
     if (!_db) {
       if (!process.env.POSTGRES_URL) {

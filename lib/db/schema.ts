@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, integer, jsonb, boolean, uniqueIndex } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, integer, jsonb, boolean, uniqueIndex, index } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 
 // Log entry types
@@ -73,6 +73,126 @@ export const selectUserSchema = z.object({
 export type User = z.infer<typeof selectUserSchema>
 export type InsertUser = z.infer<typeof insertUserSchema>
 
+// Workflows table - multi-agent workflow orchestration
+export const workflows = pgTable(
+  'workflows',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }), // Foreign key to users table
+    name: text('name').notNull(),
+    description: text('description'),
+    type: text('type', {
+      enum: ['single', 'sequential', 'parallel', 'orchestrated'],
+    })
+      .notNull()
+      .default('single'),
+    status: text('status', {
+      enum: ['pending', 'running', 'completed', 'failed', 'cancelled'],
+    })
+      .notNull()
+      .default('pending'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    // Index for faster user workflow queries
+    userIdIndex: index('workflows_user_id_idx').on(table.userId),
+  }),
+)
+
+export const insertWorkflowSchema = z.object({
+  id: z.string().optional(),
+  userId: z.string().min(1, 'User ID is required'),
+  name: z.string().min(1, 'Name is required'),
+  description: z.string().optional(),
+  type: z.enum(['single', 'sequential', 'parallel', 'orchestrated']).default('single'),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'cancelled']).default('pending'),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+})
+
+export const selectWorkflowSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  type: z.enum(['single', 'sequential', 'parallel', 'orchestrated']),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'cancelled']),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type Workflow = z.infer<typeof selectWorkflowSchema>
+export type InsertWorkflow = z.infer<typeof insertWorkflowSchema>
+
+// Workflow steps table - individual steps in a workflow
+export const workflowSteps = pgTable(
+  'workflow_steps',
+  {
+    id: text('id').primaryKey(),
+    workflowId: text('workflow_id')
+      .notNull()
+      .references(() => workflows.id, { onDelete: 'cascade' }), // Foreign key to workflows table
+    agentType: text('agent_type').notNull(), // claude, cursor, gemini, etc.
+    agentMode: text('agent_mode', {
+      enum: ['coder', 'planner', 'reviewer', 'explainer'],
+    })
+      .notNull()
+      .default('coder'),
+    instruction: text('instruction').notNull(),
+    executionOrder: integer('execution_order').notNull(),
+    dependencies: jsonb('dependencies').$type<string[]>(), // Step IDs this step depends on
+    status: text('status', {
+      enum: ['pending', 'running', 'completed', 'failed', 'skipped'],
+    })
+      .notNull()
+      .default('pending'),
+    contextData: jsonb('context_data'), // Context passed between steps
+    result: jsonb('result'), // Step execution result
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => ({
+    // Index for faster workflow step queries
+    workflowIdIndex: index('workflow_steps_workflow_id_idx').on(table.workflowId),
+  }),
+)
+
+export const insertWorkflowStepSchema = z.object({
+  id: z.string().optional(),
+  workflowId: z.string().min(1, 'Workflow ID is required'),
+  agentType: z.string().min(1, 'Agent type is required'),
+  agentMode: z.enum(['coder', 'planner', 'reviewer', 'explainer']).default('coder'),
+  instruction: z.string().min(1, 'Instruction is required'),
+  executionOrder: z.number().min(0),
+  dependencies: z.array(z.string()).optional(),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'skipped']).default('pending'),
+  contextData: z.any().optional(),
+  result: z.any().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
+})
+
+export const selectWorkflowStepSchema = z.object({
+  id: z.string(),
+  workflowId: z.string(),
+  agentType: z.string(),
+  agentMode: z.enum(['coder', 'planner', 'reviewer', 'explainer']),
+  instruction: z.string(),
+  executionOrder: z.number(),
+  dependencies: z.array(z.string()).nullable(),
+  status: z.enum(['pending', 'running', 'completed', 'failed', 'skipped']),
+  contextData: z.any().nullable(),
+  result: z.any().nullable(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+
+export type WorkflowStep = z.infer<typeof selectWorkflowStepSchema>
+export type InsertWorkflowStep = z.infer<typeof insertWorkflowStepSchema>
+
 export const tasks = pgTable('tasks', {
   id: text('id').primaryKey(),
   userId: text('user_id')
@@ -107,6 +227,14 @@ export const tasks = pgTable('tasks', {
   }),
   prMergeCommitSha: text('pr_merge_commit_sha'),
   mcpServerIds: jsonb('mcp_server_ids').$type<string[]>(),
+  // Workflow-related fields
+  parentTaskId: text('parent_task_id'), // Self-reference for parent task
+  workflowId: text('workflow_id'),
+  agentMode: text('agent_mode', {
+    enum: ['coder', 'planner', 'reviewer', 'explainer'],
+  }).default('coder'),
+  executionOrder: integer('execution_order'),
+  contextData: jsonb('context_data'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   completedAt: timestamp('completed_at'),
@@ -140,6 +268,12 @@ export const insertTaskSchema = z.object({
   prStatus: z.enum(['open', 'closed', 'merged']).optional(),
   prMergeCommitSha: z.string().optional(),
   mcpServerIds: z.array(z.string()).optional(),
+  // Workflow-related fields
+  parentTaskId: z.string().optional(),
+  workflowId: z.string().optional(),
+  agentMode: z.enum(['coder', 'planner', 'reviewer', 'explainer']).optional(),
+  executionOrder: z.number().optional(),
+  contextData: z.any().optional(),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),
   completedAt: z.date().optional(),
@@ -172,6 +306,12 @@ export const selectTaskSchema = z.object({
   prStatus: z.enum(['open', 'closed', 'merged']).nullable(),
   prMergeCommitSha: z.string().nullable(),
   mcpServerIds: z.array(z.string()).nullable(),
+  // Workflow-related fields
+  parentTaskId: z.string().nullable(),
+  workflowId: z.string().nullable(),
+  agentMode: z.enum(['coder', 'planner', 'reviewer', 'explainer']).nullable(),
+  executionOrder: z.number().nullable(),
+  contextData: z.any().nullable(),
   createdAt: z.date(),
   updatedAt: z.date(),
   completedAt: z.date().nullable(),

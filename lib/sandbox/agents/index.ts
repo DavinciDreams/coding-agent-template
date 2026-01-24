@@ -8,11 +8,17 @@ import { executeGeminiInSandbox } from './gemini'
 import { executeOpenCodeInSandbox } from './opencode'
 import { TaskLogger } from '@/lib/utils/task-logger'
 import { Connector } from '@/lib/db/schema'
+import { AgentMode, AgentContext } from '@/lib/sandbox/workflow/types'
+import { executeAgentMode as executeAgentModeFunction } from './modes'
 
 export type AgentType = 'claude' | 'codex' | 'copilot' | 'cursor' | 'gemini' | 'opencode'
 
 // Re-export types
 export type { AgentExecutionResult } from '../types'
+export type { AgentMode } from '@/lib/sandbox/workflow/types'
+
+// Re-export agent mode functions
+export { executeAgentMode } from './modes'
 
 // Main agent execution function
 export async function executeAgentInSandbox(
@@ -159,5 +165,60 @@ export async function executeAgentInSandbox(
     process.env.ZAI_API_KEY = originalEnv.ZAI_API_KEY
     process.env.GH_TOKEN = originalEnv.GH_TOKEN
     process.env.GITHUB_TOKEN = originalEnv.GITHUB_TOKEN
+  }
+}
+
+/**
+ * Execute an agent mode (planner, reviewer, explainer) using AI text generation
+ *
+ * This function executes specialized agent modes that use AI package for
+ * text generation rather than CLI tools. These modes are designed for planning,
+ * reviewing, and explaining code rather than making direct code changes.
+ *
+ * @param mode - The agent mode to execute (planner, reviewer, explainer)
+ * @param input - The input prompt or context for agent
+ * @param options - Optional configuration for agent mode
+ * @returns Agent execution result with structured output
+ *
+ * @example
+ * ```ts
+ * const result = await executeAgentModeInSandbox(
+ *   'planner',
+ *   'Create a REST API for user management'
+ * )
+ * if (result.success && result.output) {
+ *   const plan = JSON.parse(result.output)
+ *   console.log(plan.architecture)
+ * }
+ * ```
+ */
+export async function executeAgentModeInSandbox(
+  mode: AgentMode,
+  input: string,
+  options?: {
+    model?: string
+    temperature?: number
+    context?: AgentContext
+    modeOptions?: Record<string, unknown>
+  },
+): Promise<AgentExecutionResult> {
+  try {
+    const result = await executeAgentModeFunction({
+      mode,
+      input,
+      model: options?.model,
+      temperature: options?.temperature,
+      context: options?.context,
+      modeOptions: options?.modeOptions,
+    })
+
+    return result
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Failed to execute agent mode'
+    return {
+      success: false,
+      error: errorMessage,
+      mode,
+    }
   }
 }

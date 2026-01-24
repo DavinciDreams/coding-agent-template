@@ -50,4 +50,7 @@ export interface AgentExecutionResult {
   streamingLogs?: unknown[]
   logs?: LogEntry[]
   sessionId?: string // For Cursor agent session resumption
+  mode?: string // Agent mode (coder, planner, reviewer, explainer)
+  outputType?: string // Type of output produced (implementation-plan, review-report, explanation)
+  metadata?: Record<string, unknown> // Additional metadata
 }

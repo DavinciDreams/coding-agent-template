@@ -33,6 +33,7 @@ import Claude from '@/components/logos/claude'
 import Codex from '@/components/logos/codex'
 import Copilot from '@/components/logos/copilot'
 import Cursor from '@/components/logos/cursor'
+import DeepAgents from '@/components/logos/deepagents'
 import Gemini from '@/components/logos/gemini'
 import OpenCode from '@/components/logos/opencode'
 
@@ -41,6 +42,7 @@ const CODING_AGENTS = [
   { value: 'codex', label: 'Codex', icon: Codex },
   { value: 'copilot', label: 'Copilot', icon: Copilot },
   { value: 'cursor', label: 'Cursor', icon: Cursor },
+  { value: 'deepagents', label: 'DeepAgents', icon: DeepAgents },
   { value: 'gemini', label: 'Gemini', icon: Gemini },
   { value: 'opencode', label: 'opencode', icon: OpenCode },
 ] as const
@@ -83,6 +85,14 @@ const AGENT_MODELS = {
     { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
     { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
   ],
+  deepagents: [
+    { value: 'gpt-5-mini', label: 'GPT-5 mini' },
+    { value: 'gpt-5', label: 'GPT-5' },
+    { value: 'gpt-5-pro', label: 'GPT-5 Pro' },
+    { value: 'claude-sonnet-4-5-20250929', label: 'Claude Sonnet 4.5' },
+    { value: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+    { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro' },
+  ],
   opencode: [
     { value: 'gpt-5', label: 'GPT-5' },
     { value: 'gpt-5-mini', label: 'GPT-5 mini' },
@@ -99,6 +109,7 @@ const DEFAULT_MODELS = {
   codex: 'openai/gpt-5.1',
   copilot: 'claude-sonnet-4.5',
   cursor: 'auto',
+  deepagents: 'gpt-5-mini',
   gemini: 'gemini-3-pro-preview',
   opencode: 'gpt-5',
 } as const

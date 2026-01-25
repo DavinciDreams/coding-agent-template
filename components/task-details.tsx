@@ -35,7 +35,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { toast } from 'sonner'
-import { Claude, Codex, Copilot, Cursor, Gemini, OpenCode } from '@/components/logos'
+import { Claude, Codex, Copilot, Cursor, DeepAgents, Gemini, OpenCode } from '@/components/logos'
 import { useTasks } from '@/components/app-layout'
 import {
   getShowFilesPane,
@@ -108,6 +108,7 @@ const CODING_AGENTS = [
   { value: 'codex', label: 'Codex', icon: Codex },
   { value: 'copilot', label: 'Copilot', icon: Copilot },
   { value: 'cursor', label: 'Cursor', icon: Cursor },
+  { value: 'deepagents', label: 'DeepAgents', icon: DeepAgents },
   { value: 'gemini', label: 'Gemini', icon: Gemini },
   { value: 'opencode', label: 'opencode', icon: OpenCode },
 ] as const
@@ -150,6 +151,14 @@ const AGENT_MODELS = {
     { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
     { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
   ],
+  deepagents: [
+    { value: 'gpt-5-mini', label: 'GPT-5 mini' },
+    { value: 'gpt-5', label: 'GPT-5' },
+    { value: 'gpt-5-pro', label: 'GPT-5 Pro' },
+    { value: 'claude-sonnet-4-5-20250929', label: 'Claude Sonnet 4.5' },
+    { value: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+    { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro' },
+  ],
   opencode: [
     { value: 'gpt-5', label: 'GPT-5' },
     { value: 'gpt-5-mini', label: 'GPT-5 Mini' },
@@ -166,6 +175,7 @@ const DEFAULT_MODELS = {
   codex: 'openai/gpt-5.1',
   copilot: 'claude-sonnet-4.5',
   cursor: 'auto',
+  deepagents: 'gpt-5-mini',
   gemini: 'gemini-3-pro-preview',
   opencode: 'gpt-5',
 } as const
@@ -678,6 +688,8 @@ export function TaskDetails({ task, maxSandboxDuration = 300 }: TaskDetailsProps
         return Copilot
       case 'cursor':
         return Cursor
+      case 'deepagents':
+        return DeepAgents
       case 'gemini':
         return Gemini
       case 'opencode':
@@ -721,6 +733,14 @@ export function TaskDetails({ task, maxSandboxDuration = 300 }: TaskDetailsProps
       { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro Preview' },
       { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
       { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+    ],
+    deepagents: [
+      { value: 'gpt-5-mini', label: 'GPT-5 mini' },
+      { value: 'gpt-5', label: 'GPT-5' },
+      { value: 'gpt-5-pro', label: 'GPT-5 Pro' },
+      { value: 'claude-sonnet-4-5-20250929', label: 'Claude Sonnet 4.5' },
+      { value: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+      { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro' },
     ],
     opencode: [
       { value: 'gpt-5', label: 'GPT-5' },

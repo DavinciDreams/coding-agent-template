@@ -23,7 +23,7 @@ import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import type { Session } from '@/lib/session/types'
-import { Claude, Codex, Copilot, Cursor, Gemini, OpenCode } from '@/components/logos'
+import { Claude, Codex, Copilot, Cursor, DeepAgents, Gemini, OpenCode } from '@/components/logos'
 import { PRStatusIcon } from '@/components/pr-status-icon'
 import { PRCheckStatus } from '@/components/pr-check-status'
 
@@ -71,6 +71,14 @@ const AGENT_MODELS = {
     { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro Preview' },
     { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
     { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+  ],
+  deepagents: [
+    { value: 'gpt-5-mini', label: 'GPT-5 mini' },
+    { value: 'gpt-5', label: 'GPT-5' },
+    { value: 'gpt-5-pro', label: 'GPT-5 Pro' },
+    { value: 'claude-sonnet-4-5-20250929', label: 'Claude Sonnet 4.5' },
+    { value: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+    { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro' },
   ],
   opencode: [
     { value: 'gpt-5', label: 'GPT-5' },
@@ -244,6 +252,8 @@ export function TasksListClient({ user, authProvider, initialStars = 1200 }: Tas
         return Copilot
       case 'cursor':
         return Cursor
+      case 'deepagents':
+        return DeepAgents
       case 'gemini':
         return Gemini
       case 'opencode':

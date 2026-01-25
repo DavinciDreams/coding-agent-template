@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserApiKey } from '@/lib/api-keys/user-keys'
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
+type Provider = 'openai' | 'gemini' | 'google' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
 
 // Map agents to their required providers
 const AGENT_PROVIDER_MAP: Record<string, Provider | null> = {
@@ -9,6 +9,7 @@ const AGENT_PROVIDER_MAP: Record<string, Provider | null> = {
   codex: 'aigateway', // Codex uses Vercel AI Gateway
   copilot: null, // Copilot uses user's GitHub token from their account
   cursor: 'cursor',
+  deepagents: null, // DeepAgents is model-dependent (OpenAI, Anthropic, or Google)
   gemini: 'gemini',
   opencode: 'openai', // OpenCode can use OpenAI or Anthropic, but primarily OpenAI
 }
@@ -71,13 +72,13 @@ export async function GET(req: NextRequest) {
     }
 
     // Override provider based on model for multi-provider agents
-    if (model && (agent === 'cursor' || agent === 'opencode')) {
+    if (model && (agent === 'cursor' || agent === 'opencode' || agent === 'deepagents')) {
       if (isZAIModel(model)) {
         provider = 'zai'
       } else if (isAnthropicModel(model)) {
         provider = 'anthropic'
       } else if (isGeminiModel(model)) {
-        provider = 'gemini'
+        provider = 'google'
       } else if (isOpenAIModel(model)) {
         // For OpenAI models, prefer AI Gateway if available, otherwise use OpenAI
         provider = 'aigateway'

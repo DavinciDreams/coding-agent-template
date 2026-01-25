@@ -4,12 +4,13 @@ import { executeClaudeInSandbox } from './claude'
 import { executeCodexInSandbox } from './codex'
 import { executeCopilotInSandbox } from './copilot'
 import { executeCursorInSandbox } from './cursor'
+import { executeDeepAgentsInSandbox } from './deepagents'
 import { executeGeminiInSandbox } from './gemini'
 import { executeOpenCodeInSandbox } from './opencode'
 import { TaskLogger } from '@/lib/utils/task-logger'
 import { Connector } from '@/lib/db/schema'
 
-export type AgentType = 'claude' | 'codex' | 'copilot' | 'cursor' | 'gemini' | 'opencode'
+export type AgentType = 'claude' | 'codex' | 'copilot' | 'cursor' | 'deepagents' | 'gemini' | 'opencode'
 
 // Re-export types
 export type { AgentExecutionResult } from '../types'
@@ -26,6 +27,7 @@ export async function executeAgentInSandbox(
   apiKeys?: {
     OPENAI_API_KEY?: string
     GEMINI_API_KEY?: string
+    GOOGLE_API_KEY?: string
     CURSOR_API_KEY?: string
     ANTHROPIC_API_KEY?: string
     AI_GATEWAY_API_KEY?: string
@@ -58,6 +60,7 @@ export async function executeAgentInSandbox(
   const originalEnv = {
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GOOGLE_API_KEY: process.env.GOOGLE_API_KEY,
     CURSOR_API_KEY: process.env.CURSOR_API_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
@@ -68,6 +71,7 @@ export async function executeAgentInSandbox(
 
   if (apiKeys?.OPENAI_API_KEY) process.env.OPENAI_API_KEY = apiKeys.OPENAI_API_KEY
   if (apiKeys?.GEMINI_API_KEY) process.env.GEMINI_API_KEY = apiKeys.GEMINI_API_KEY
+  if (apiKeys?.GOOGLE_API_KEY) process.env.GOOGLE_API_KEY = apiKeys.GOOGLE_API_KEY
   if (apiKeys?.CURSOR_API_KEY) process.env.CURSOR_API_KEY = apiKeys.CURSOR_API_KEY
   if (apiKeys?.ANTHROPIC_API_KEY) process.env.ANTHROPIC_API_KEY = apiKeys.ANTHROPIC_API_KEY
   if (apiKeys?.AI_GATEWAY_API_KEY) process.env.AI_GATEWAY_API_KEY = apiKeys.AI_GATEWAY_API_KEY
@@ -127,6 +131,19 @@ export async function executeAgentInSandbox(
           taskId,
         )
 
+      case 'deepagents':
+        return await executeDeepAgentsInSandbox(
+          sandbox,
+          instruction,
+          logger,
+          selectedModel,
+          mcpServers,
+          isResumed,
+          sessionId,
+          taskId,
+          agentMessageId,
+        )
+
       case 'gemini':
         return await executeGeminiInSandbox(sandbox, instruction, logger, selectedModel, mcpServers)
 
@@ -153,6 +170,7 @@ export async function executeAgentInSandbox(
     // Restore original environment variables
     process.env.OPENAI_API_KEY = originalEnv.OPENAI_API_KEY
     process.env.GEMINI_API_KEY = originalEnv.GEMINI_API_KEY
+    process.env.GOOGLE_API_KEY = originalEnv.GOOGLE_API_KEY
     process.env.CURSOR_API_KEY = originalEnv.CURSOR_API_KEY
     process.env.ANTHROPIC_API_KEY = originalEnv.ANTHROPIC_API_KEY
     process.env.AI_GATEWAY_API_KEY = originalEnv.AI_GATEWAY_API_KEY

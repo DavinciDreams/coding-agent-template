@@ -6,7 +6,7 @@ import { eq, and } from 'drizzle-orm'
 import { getServerSession } from '@/lib/session/get-server-session'
 import { decrypt } from '@/lib/crypto'
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
+type Provider = 'openai' | 'gemini' | 'google' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
 
 /**
  * Get API keys for the currently authenticated user
@@ -15,6 +15,7 @@ type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'za
 export async function getUserApiKeys(): Promise<{
   OPENAI_API_KEY: string | undefined
   GEMINI_API_KEY: string | undefined
+  GOOGLE_API_KEY: string | undefined
   CURSOR_API_KEY: string | undefined
   ANTHROPIC_API_KEY: string | undefined
   AI_GATEWAY_API_KEY: string | undefined
@@ -26,6 +27,7 @@ export async function getUserApiKeys(): Promise<{
   const apiKeys = {
     OPENAI_API_KEY: process.env.OPENAI_API_KEY,
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GOOGLE_API_KEY: process.env.GOOGLE_API_KEY,
     CURSOR_API_KEY: process.env.CURSOR_API_KEY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
@@ -48,6 +50,9 @@ export async function getUserApiKeys(): Promise<{
           break
         case 'gemini':
           apiKeys.GEMINI_API_KEY = decryptedValue
+          break
+        case 'google':
+          apiKeys.GOOGLE_API_KEY = decryptedValue
           break
         case 'cursor':
           apiKeys.CURSOR_API_KEY = decryptedValue
@@ -82,6 +87,7 @@ export async function getUserApiKey(provider: Provider): Promise<string | undefi
   const systemKeys = {
     openai: process.env.OPENAI_API_KEY,
     gemini: process.env.GEMINI_API_KEY,
+    google: process.env.GOOGLE_API_KEY,
     cursor: process.env.CURSOR_API_KEY,
     anthropic: process.env.ANTHROPIC_API_KEY,
     aigateway: process.env.AI_GATEWAY_API_KEY,

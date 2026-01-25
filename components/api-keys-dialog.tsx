@@ -13,13 +13,14 @@ interface ApiKeysDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
+type Provider = 'openai' | 'gemini' | 'google' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
 
 const PROVIDERS = [
   { id: 'aigateway' as Provider, name: 'AI Gateway', placeholder: 'gw_...' },
   { id: 'anthropic' as Provider, name: 'Anthropic', placeholder: 'sk-ant-...' },
   { id: 'openai' as Provider, name: 'OpenAI', placeholder: 'sk-...' },
   { id: 'gemini' as Provider, name: 'Gemini', placeholder: 'AIza...' },
+  { id: 'google' as Provider, name: 'Google', placeholder: 'AIza...' },
   { id: 'cursor' as Provider, name: 'Cursor', placeholder: 'cur_...' },
   { id: 'zai' as Provider, name: 'Z AI', placeholder: 'zai_...' },
 ]
@@ -28,6 +29,7 @@ export function ApiKeysDialog({ open, onOpenChange }: ApiKeysDialogProps) {
   const [apiKeys, setApiKeys] = useState<Record<Provider, string>>({
     openai: '',
     gemini: '',
+    google: '',
     cursor: '',
     anthropic: '',
     aigateway: '',
@@ -38,6 +40,7 @@ export function ApiKeysDialog({ open, onOpenChange }: ApiKeysDialogProps) {
   const [showKeys, setShowKeys] = useState<Record<Provider, boolean>>({
     openai: false,
     gemini: false,
+    google: false,
     cursor: false,
     anthropic: false,
     aigateway: false,

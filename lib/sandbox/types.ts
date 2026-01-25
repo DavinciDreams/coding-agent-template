@@ -10,6 +10,7 @@ export interface SandboxConfig {
   apiKeys?: {
     OPENAI_API_KEY?: string
     GEMINI_API_KEY?: string
+    GOOGLE_API_KEY?: string
     CURSOR_API_KEY?: string
     ANTHROPIC_API_KEY?: string
     AI_GATEWAY_API_KEY?: string

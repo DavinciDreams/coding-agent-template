@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Loader2, ArrowUp, Settings, X, Cable, Users, Globe } from 'lucide-react'
-import { Claude, Codex, Copilot, Cursor, Gemini, OpenCode } from '@/components/logos'
+import { Claude, Codex, Copilot, Cursor, DeepAgents, Gemini, OpenCode } from '@/components/logos'
 import { setInstallDependencies, setMaxDuration, setKeepAlive, setEnableBrowser } from '@/lib/utils/cookies'
 import { useConnectors } from '@/components/connectors-provider'
 import { ConnectorDialog } from '@/components/connectors/manage-connectors'
@@ -65,6 +65,7 @@ const CODING_AGENTS = [
   { value: 'codex', label: 'Codex', icon: Codex, isLogo: true },
   { value: 'copilot', label: 'Copilot', icon: Copilot, isLogo: true },
   { value: 'cursor', label: 'Cursor', icon: Cursor, isLogo: true },
+  { value: 'deepagents', label: 'DeepAgents', icon: DeepAgents, isLogo: true },
   { value: 'gemini', label: 'Gemini', icon: Gemini, isLogo: true },
   { value: 'opencode', label: 'opencode', icon: OpenCode, isLogo: true },
 ] as const
@@ -114,6 +115,14 @@ const AGENT_MODELS = {
     { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
     { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
   ],
+  deepagents: [
+    { value: 'gpt-5-mini', label: 'GPT-5 mini' },
+    { value: 'gpt-5', label: 'GPT-5' },
+    { value: 'gpt-5-pro', label: 'GPT-5 Pro' },
+    { value: 'claude-sonnet-4-5-20250929', label: 'Claude Sonnet 4.5' },
+    { value: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+    { value: 'gemini-3-pro-preview', label: 'Gemini 3 Pro' },
+  ],
   opencode: [
     { value: 'gpt-5', label: 'GPT-5' },
     { value: 'gpt-5-mini', label: 'GPT-5 mini' },
@@ -131,6 +140,7 @@ const DEFAULT_MODELS = {
   codex: 'openai/gpt-5.1',
   copilot: 'claude-sonnet-4.5',
   cursor: 'auto',
+  deepagents: 'gpt-5-mini',
   gemini: 'gemini-3-pro-preview',
   opencode: 'gpt-5',
 } as const
@@ -141,6 +151,7 @@ const AGENT_API_KEY_REQUIREMENTS: Record<string, Provider[]> = {
   codex: ['aigateway'], // Uses AI Gateway for OpenAI proxy
   copilot: [], // Uses user's GitHub account token automatically
   cursor: ['cursor'], // Default to cursor, but Z AI models need 'zai'
+  deepagents: [], // Will be determined dynamically based on selected model
   gemini: ['gemini'],
   opencode: [], // Will be determined dynamically based on selected model
 }
@@ -159,7 +170,7 @@ function getCursorRequiredKeys(model: string): Provider[] {
   return ['cursor']
 }
 
-type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai'
+type Provider = 'openai' | 'gemini' | 'cursor' | 'anthropic' | 'aigateway' | 'zai' | 'google'
 
 // Helper to determine which API key is needed for opencode based on model
 const getOpenCodeRequiredKeys = (model: string): Provider[] => {
@@ -173,6 +184,24 @@ const getOpenCodeRequiredKeys = (model: string): Provider[] => {
   }
   // Fallback to both if we can't determine
   return ['aigateway', 'anthropic']
+}
+
+// Helper to determine which API key is needed for deepagents based on model
+const getDeepAgentsRequiredKeys = (model: string): Provider[] => {
+  // Check if it's an Anthropic model (claude models)
+  if (model.includes('claude') || model.includes('sonnet') || model.includes('opus')) {
+    return ['anthropic']
+  }
+  // Check if it's a Google/Gemini model
+  if (model.includes('gemini')) {
+    return ['google']
+  }
+  // Check if it's an OpenAI/GPT model
+  if (model.includes('gpt')) {
+    return ['openai']
+  }
+  // Fallback to openai if we can't determine
+  return ['openai']
 }
 
 export function TaskForm({
@@ -382,6 +411,11 @@ export function TaskForm({
           const requiredKeys = getCursorRequiredKeys(selectedModel)
           provider = requiredKeys[0]
         }
+        // For deepagents agent, determine provider based on model
+        if (selectedAgent === 'deepagents') {
+          const requiredKeys = getDeepAgentsRequiredKeys(selectedModel)
+          provider = requiredKeys[0]
+        }
 
         const response = await fetch(`/api/api-keys/check?agent=${selectedAgent}&model=${selectedModel}`)
         const data = await response.json()
@@ -393,6 +427,7 @@ export function TaskForm({
             openai: 'OpenAI',
             cursor: 'Cursor',
             gemini: 'Gemini',
+            google: 'Google',
             aigateway: 'AI Gateway',
             zai: 'Z AI',
           }

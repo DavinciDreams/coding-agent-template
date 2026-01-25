@@ -9,7 +9,7 @@ const AGENT_PROVIDER_MAP: Record<string, Provider | null> = {
   codex: 'aigateway', // Codex uses Vercel AI Gateway
   copilot: null, // Copilot uses user's GitHub token from their account
   cursor: 'cursor',
-  deepagents: null, // DeepAgents is model-dependent (OpenAI, Anthropic, or Google)
+  deepagents: 'anthropic', // DeepAgents defaults to Anthropic, can also use ZAI or Google based on model
   gemini: 'gemini',
   opencode: 'openai', // OpenCode can use OpenAI or Anthropic, but primarily OpenAI
 }

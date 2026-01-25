@@ -190,61 +190,65 @@ export function ApiKeysDialog({ open, onOpenChange }: ApiKeysDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
-          {PROVIDERS.map((provider) => {
-            const hasSavedKey = savedKeys.has(provider.id)
-            const isCleared = clearedKeys.has(provider.id)
-            const showSaveButton = !hasSavedKey || isCleared
-            const isInputDisabled = hasSavedKey && !isCleared
+        <form>
+          <div className="space-y-2">
+            {PROVIDERS.map((provider) => {
+              const hasSavedKey = savedKeys.has(provider.id)
+              const isCleared = clearedKeys.has(provider.id)
+              const showSaveButton = !hasSavedKey || isCleared
+              const isInputDisabled = hasSavedKey && !isCleared
 
-            return (
-              <div key={provider.id} className="flex items-center gap-2">
-                <Label htmlFor={provider.id} className="text-sm w-24 shrink-0">
-                  {provider.name}
-                </Label>
-                <div className="relative flex-1">
-                  <Input
-                    id={provider.id}
-                    type={showKeys[provider.id] ? 'text' : 'password'}
-                    placeholder={hasSavedKey && !isCleared ? '••••••••••••••••' : provider.placeholder}
-                    value={apiKeys[provider.id]}
-                    onChange={(e) => setApiKeys((prev) => ({ ...prev, [provider.id]: e.target.value }))}
-                    disabled={loading || isInputDisabled}
-                    className="pr-9 h-8 text-sm"
-                  />
-                  <button
-                    onClick={() => toggleShowKey(provider.id)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    type="button"
-                    disabled={loading || isInputDisabled}
-                  >
-                    {showKeys[provider.id] ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  </button>
+              return (
+                <div key={provider.id} className="flex items-center gap-2">
+                  <Label htmlFor={provider.id} className="text-sm w-24 shrink-0">
+                    {provider.name}
+                  </Label>
+                  <div className="relative flex-1">
+                    <Input
+                      id={provider.id}
+                      type={showKeys[provider.id] ? 'text' : 'password'}
+                      placeholder={hasSavedKey && !isCleared ? '••••••••••••••••' : provider.placeholder}
+                      value={apiKeys[provider.id]}
+                      onChange={(e) => setApiKeys((prev) => ({ ...prev, [provider.id]: e.target.value }))}
+                      disabled={loading || isInputDisabled}
+                      className="pr-9 h-8 text-sm"
+                    />
+                    <button
+                      onClick={() => toggleShowKey(provider.id)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      type="button"
+                      disabled={loading || isInputDisabled}
+                    >
+                      {showKeys[provider.id] ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  {showSaveButton ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleSave(provider.id)}
+                      disabled={loading || !apiKeys[provider.id].trim()}
+                      className="h-8 px-3 text-xs w-16"
+                    >
+                      Save
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleClear(provider.id)}
+                      disabled={loading}
+                      className="h-8 px-3 text-xs w-16"
+                    >
+                      Clear
+                    </Button>
+                  )}
                 </div>
-                {showSaveButton ? (
-                  <Button
-                    size="sm"
-                    onClick={() => handleSave(provider.id)}
-                    disabled={loading || !apiKeys[provider.id].trim()}
-                    className="h-8 px-3 text-xs w-16"
-                  >
-                    Save
-                  </Button>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleClear(provider.id)}
-                    disabled={loading}
-                    className="h-8 px-3 text-xs w-16"
-                  >
-                    Clear
-                  </Button>
-                )}
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   )
